@@ -201,6 +201,7 @@ if (!cliente || !(await bcrypt.compare(senha, cliente.senha))) {
 const { senha: _, ...dadosCliente } = cliente;
 res.json(dadosCliente);
 });
+
 // ROTAS PROFISSIONAIS
 // Rota para consultar os profissionais
 app.get("/profissionais", (req, res) => {
@@ -385,6 +386,7 @@ app.post("/profissionais/login", async (req, res) => {
     const { senha: _, ...dadosProfissional } = profissional;
     res.json(dadosProfissional);
 });
+
 // ROTAS AGENDAMENTOS
 // Rota para consultar os agendamentos
 app.get("/agendamentos", (req, res) => {
@@ -498,6 +500,7 @@ app.put("/agendamentos/:id", (req, res) => {
     // retorna mensagem de sucesso
     res.status(200).json({ message: "Agendamento atualizado com sucesso" });
 });
+
 // ROTAS DISPONIBILIDADE
 // Rota para consultar a disponibilidade
 app.get("/disponibilidade", (req, res) => {
@@ -541,6 +544,7 @@ app.get("/disponibilidade/:profissional_id", (req, res) => {
 
     res.json(disponibilidade);
 });
+
 // ROTAS AVALIACOES
 // Rota para consultar avaliações
 app.get("/avaliacoes", (req, res) => {
@@ -552,7 +556,26 @@ app.get("/avaliacoes", (req, res) => {
 // Rota para o cliente cadastrar uma nova avaliação
 app.post("/avaliacoes", (req, res) => {
     const { cliente_id, profissional_id, agendamento_id, avaliacao } = req.body;
-
+     // validações dos campos vazios
+    if (validarCamposVazios(avaliacao) ) {
+        return res.status(400).json({ error: "Preencha todos os campos" });
+    }
+    // validação do id do agendamento
+    if (!validarAgendamentoID(agendamento_id)) {
+        return res.status(400).json({error: "Agendamento não encontrado pelo id inserido"})
+    };
+    // validação do id do cliente
+    if (!validarClienteID(cliente_id)) {
+        return res.status(400).json({error: "Cliente não encontrado pelo id inserido"})
+    };
+    // validação do id do profissional
+    if (!validarProfissionalID(profissional_id)) {
+        return res.status(400).json({error: "Profissional não encontrado pelo id inserido"})
+    }
+    // valida se o agendamento pertence ao cliente e ao profissional informados
+    if (!validarVinculoAgendamento(agendamento_id, cliente_id, profissional_id)) {
+    return res.status(400).json({error: "O agendamento não pertence ao cliente e ao profissional informados"});
+    }
     const stmt = banco.prepare("INSERT INTO avaliacoes (cliente_id, profissional_id, agendamento_id, avaliacao) VALUES (?, ?, ?, ?)");
     const result = stmt.run(cliente_id, profissional_id, agendamento_id, avaliacao);
 
@@ -574,6 +597,7 @@ app.get("/avaliacoes/:profissional_id", (req, res) => {
 
     res.json(avaliacoes);
 });
+
 // Rota para redefinir senha de um cliente ou profisional, caso tenha esquecido a senha
 app.post("/redefinir-senha", async (req, res) => {
     const { nome,tipo, cpf, novaSenha } = req.body;
@@ -622,10 +646,12 @@ app.post("/redefinir-senha", async (req, res) => {
     res.status(500).json({ error: "Erro interno do servidor" });
   }
 });
+
 // função simples para garar hash na cpf, sempre o mesmo cpf vai gerar o mesmo hash, para não exibir no banco de dados
 function gerarHashCPF(cpf) {
     return crypto.createHash("sha256").update(cpf).digest("hex");
 }
+
 // VALIDAÇÕES
 // função para validar o CPF
 function validarCPF(cpf) {
@@ -748,6 +774,29 @@ function validarClienteID(id) {
 // !! -> booleano(falso ou positivo)      
  return !! cliente; 
 };
+// função para validar o agendamento pelo id
+function validarAgendamentoID(id) {
+ // valida se o id inserido é um número inteiro positivo
+ if (!Number.isInteger(Number(id)) || Number(id) <= 0 ) {
+    return false;
+ } 
+ // valida se o id inserido esta cadastrado para algum agendamento no banco de dados
+  const agendamento = banco
+        .prepare("SELECT id FROM agendamentos WHERE id = ?")
+        .get(Number(id));
+// retorna o agendamento
+// !! -> booleano(falso ou positivo)      
+ return !! agendamento; 
+};
+// função para validar o vínculo do agendamento com o cliente e o profissional
+function validarVinculoAgendamento(agendamento_id, cliente_id, profissional_id) {
+    const agendamento = banco
+        .prepare("SELECT id FROM agendamentos WHERE id = ? AND cliente_id = ? AND profissional_id = ?")
+        .get(Number(agendamento_id), Number(cliente_id), Number(profissional_id));
+// retorna o vínculo 
+// // !! -> booleano(falso ou positivo) 
+    return !!agendamento;
+}
 // Inicia o servidor
 const PORT = process.env.PORT || 3000;
 
