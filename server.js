@@ -463,14 +463,18 @@ app.get("/agendamentos/profissional/:profissional_id", (req, res) => {
 // Rota para deletar um agendamento específico
 app.delete("/agendamentos/:id", (req, res) => {
     const { id } = req.params;
-
-    const stmt = banco.prepare("DELETE FROM agendamentos WHERE id = ?");
+    // Deleta o agendamento e a avaliação associada ao agendamento, se houver
+    // Prepara o banco de dados para deletar a avaliação associada ao agendamento
+    const stmt = banco.prepare("DELETE FROM avaliacoes WHERE agendamento_id = ?");
     const result = stmt.run(id);
+    // Prepara o banco de dados para deletar o agendamento
+    const stmt2 = banco.prepare("DELETE FROM agendamentos WHERE id = ?");
+    const result2 = stmt2.run(id);
 
-    if (result.changes === 0) {
+    if ( result2.changes === 0) {
         return res.status(404).json({ error: "Agendamento não encontrado" });
     }
-
+     
     res.status(200).json({ message: "Agendamento deletado com sucesso" });
 });
 // Rota para atualizar informações de um agendamento específico
@@ -597,7 +601,6 @@ app.get("/avaliacoes/:profissional_id", (req, res) => {
 
     res.json(avaliacoes);
 });
-
 // Rota para redefinir senha de um cliente ou profisional, caso tenha esquecido a senha
 app.post("/redefinir-senha", async (req, res) => {
     const { nome,tipo, cpf, novaSenha } = req.body;
