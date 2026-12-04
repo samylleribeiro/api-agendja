@@ -748,10 +748,10 @@ function validarCamposVazios(campo) {
     }
     return false; // campo preenchido
 }
-// função para validar o nome do usuário (apenas letras e espaços)
+// função para validar o nome do usuário (apenas letras, espaços, hifens e apóstrofos)
 function validarNome(nome) {
-// verifica se o nome contém apenas letras e espaços
-    if (typeof nome !== "string" || !/^[A-Za-zÀ-ÿ\s]+$/.test(nome)) {
+// verifica se o nome contém apenas letras, espaços, hifens e apóstrofos, incluindo letras acentuadas
+    if (typeof nome !== "string" || !/^[\p{L}\s'-]+$/u.test(nome)) {
         return false; // nome inválido
     }
    return true; // nome válido
