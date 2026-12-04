@@ -410,11 +410,27 @@ app.post("/agendamentos", (req, res) => {
     if (!validarProfissionalID(profissional_id)) {
         return res.status(400).json({error: "Profissional não encontrado pelo id inserido"})
     }
+    // verifica se não existe um agendamento para o mesmo profissional, na mesma data e horário
+    const agendamentoExistente = banco
+        .prepare("SELECT * FROM agendamentos WHERE profissional_id = ? AND data = ? AND horario = ?")
+        .get(profissional_id, data, horario);
+    if (agendamentoExistente) {
+        return res.status(400).json({error: "Horário já agendado para este profissional"})
+    }
+      // verifica se o profissional tem disponibilidade para o horário solicitado
+    const disponibilidade = banco
+        .prepare("SELECT * FROM disponibilidade WHERE profissional_id = ? AND data = ? AND horario = ?")
+        .get(profissional_id, data, horario);
+    if (!disponibilidade) {
+        return res.status(400).json({error: "Horário não disponível para este profissional"})
+    }
+    
     // prepara o banco de dados para inserir um novo agendamento
     const stmt = banco.prepare("INSERT INTO agendamentos (cliente_id, profissional_id, servico, data, horario, orcamento, status) VALUES (?, ?, ?, ?, ?, ?, ?)");
     // executa a inserção no banco de dados
     const result = stmt.run(cliente_id, profissional_id, servico, data, horario, orcamento, status);
-
+    // exclui a disponibilidade do banco de dados, para que não seja possível agendar um horário que já foi agendado
+    banco.prepare("DELETE FROM disponibilidade WHERE profissional_id = ? AND data = ? AND horario = ?").run(profissional_id, data, horario);
     res.status(201).json({
         id: result.lastInsertRowid,
         cliente_id,
@@ -548,7 +564,19 @@ app.get("/disponibilidade/:profissional_id", (req, res) => {
 
     res.json(disponibilidade);
 });
+// rota para deletar uma disponibilidade específica
+app.delete("/disponibilidade/:id", (req, res) => {
+    const { id } = req.params;
 
+    const stmt = banco.prepare("DELETE FROM disponibilidade WHERE id = ?");
+    const result = stmt.run(id);
+
+    if (result.changes === 0) {
+        return res.status(404).json({ error: "Disponibilidade não encontrada" });
+    }
+
+    res.status(200).json({ message: "Disponibilidade removida com sucesso" });
+});
 // ROTAS AVALIACOES
 // Rota para consultar avaliações
 app.get("/avaliacoes", (req, res) => {
