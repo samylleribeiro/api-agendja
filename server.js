@@ -409,6 +409,14 @@ app.post("/agendamentos", (req, res) => {
     // validação do id do profissional
     if (!validarProfissionalID(profissional_id)) {
         return res.status(400).json({error: "Profissional não encontrado pelo id inserido"})
+    };
+      // verifica se a data e horário do agendamento são válidos (não podem ser no passado) 
+   const horarioFormatado = horario.replace("h", "");
+   const dataFormatada = data.split("/").reverse().join("-");
+   const dataHoraAgendamento = new Date(`${dataFormatada}T${horarioFormatado}`);
+   const agora = new Date();
+    if (dataHoraAgendamento < agora) {
+        return res.status(400).json({error: "Não é possível agendar em uma data passada"})
     }
     // verifica se não existe um agendamento para o mesmo profissional, na mesma data e horário
     const agendamentoExistente = banco
@@ -424,7 +432,10 @@ app.post("/agendamentos", (req, res) => {
     if (!disponibilidade) {
         return res.status(400).json({error: "Horário não disponível para este profissional"})
     }
-    
+    // verifica se o orçamento informado é igual ao orçamento da disponibilidade do profissional
+    if (orcamento !== disponibilidade.orcamento) {
+        return res.status(400).json({error: "Orçamento informado não corresponde ao orçamento da disponibilidade"})
+    }
     // prepara o banco de dados para inserir um novo agendamento
     const stmt = banco.prepare("INSERT INTO agendamentos (cliente_id, profissional_id, servico, data, horario, orcamento, status) VALUES (?, ?, ?, ?, ?, ?, ?)");
     // executa a inserção no banco de dados
@@ -540,6 +551,14 @@ app.post("/disponibilidade", (req, res) => {
     // validação do profissional_id
     if (!validarProfissionalID(profissional_id)) {
         return res.status(400).json({error: "Profissional não encontrado pelo id inserido"})
+    }
+      // verifica se a data e horário do agendamento são válidos (não podem ser no passado) 
+   const horarioFormatado = horario.replace("h", "");
+   const dataFormatada = data.split("/").reverse().join("-");
+   const dataHoraAgendamento = new Date(`${dataFormatada}T${horarioFormatado}`);
+   const agora = new Date();
+    if (dataHoraAgendamento < agora) {
+        return res.status(400).json({error: "Não é possível agendar em uma data passada"})
     }
     // prepara o banco de dados para inserir uma nova disponibilidade
     const stmt = banco.prepare("INSERT INTO disponibilidade (profissional_id, data, horario, orcamento) VALUES (?, ?, ?, ?)");
