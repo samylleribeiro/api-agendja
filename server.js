@@ -558,7 +558,7 @@ app.post("/disponibilidade", (req, res) => {
    const dataHoraAgendamento = new Date(`${dataFormatada}T${horarioFormatado}`);
    const agora = new Date();
     if (dataHoraAgendamento < agora) {
-        return res.status(400).json({error: "Não é possível agendar em uma data passada"})
+        return res.status(400).json({error: "Não é possível cadastrar uma disponibilidade em uma data passada"})
     }
     // prepara o banco de dados para inserir uma nova disponibilidade
     const stmt = banco.prepare("INSERT INTO disponibilidade (profissional_id, data, horario, orcamento) VALUES (?, ?, ?, ?)");
