@@ -152,16 +152,21 @@ app.put("/clientes/:id", (req, res) => {
 // Rota para atualizar senha de um cliente específico
 app.put("/clientes/:id/senha",  async (req, res) => {
     const { id } = req.params;
-    const { senha } = req.body;
+    const { cpf, senha } = req.body;
     // validação dos campos vazios
-    if (validarCamposVazios(senha)) {
+    if (validarCamposVazios(cpf) || validarCamposVazios(senha)) {
         return res.status(400).json({ error: "Preencha todos os campos" });
     }
     // validação da senha
     if (!validarSenha(senha)) {
         return res.status(400).json({ error: "Senha inválida. A senha deve ter no mínimo 6 caracteres." });
+    }   
+    // verifica se o cpf informado corresponde ao cliente que está tentando atualizar a senha
+    const cliente = banco.prepare("SELECT id FROM clientes WHERE id = ? AND cpf = ?").get(id, cpf);
+    if (!cliente) {
+        return res.status(400).json({ error: "CPF informado não corresponde ao cliente" });
     }
-    // Gera o hash da nova senha
+     // Gera o hash da nova senha
     const senhaHash = await bcrypt.hash(senha, 10);
     // Atualiza a senha do cliente no banco de dados
     const stmt = banco.prepare("UPDATE clientes SET senha = ? WHERE id = ?");
@@ -337,14 +342,19 @@ app.put("/profissionais/:id", (req, res) => {
 // Rota para atualizar senha de um profissional específico
 app.put("/profissionais/:id/senha", async (req, res) => {
     const { id } = req.params;
-    const { senha } = req.body;
+    const { cpf, senha } = req.body;
     // validação dos campos vazios
-    if (validarCamposVazios(senha)) {
+    if (validarCamposVazios(cpf) || validarCamposVazios(senha)) {
         return res.status(400).json({ error: "Preencha todos os campos" });
     }
     // validação da senha
     if (!validarSenha(senha)) {
         return res.status(400).json({ error: "Senha inválida. A senha deve ter no mínimo 6 caracteres." });
+    }
+    // verifica se o cpf informado corresponde ao profissional que está tentando atualizar a senha
+    const profissional = banco.prepare("SELECT id FROM profissionais WHERE id = ? AND cpf = ?").get(id, cpf);
+    if (!profissional) {
+        return res.status(400).json({ error: "CPF informado não corresponde ao profissional" });
     }
     // Gera o hash da nova senha
     const senhaHash = await bcrypt.hash(senha, 10);
