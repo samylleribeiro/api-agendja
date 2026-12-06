@@ -161,8 +161,10 @@ app.put("/clientes/:id/senha",  async (req, res) => {
     if (!validarSenha(senha)) {
         return res.status(400).json({ error: "Senha inválida. A senha deve ter no mínimo 6 caracteres." });
     }   
+    // gera o hash do CPF para buscar no banco de dados 
+    const cpfHash = gerarHashCPF(cpf);
     // verifica se o cpf informado corresponde ao cliente que está tentando atualizar a senha
-    const cliente = banco.prepare("SELECT id FROM clientes WHERE id = ? AND cpf = ?").get(id, cpf);
+    const cliente = banco.prepare("SELECT id FROM clientes WHERE id = ? AND cpf = ?").get(id, cpfHash);
     if (!cliente) {
         return res.status(400).json({ error: "CPF informado não corresponde ao cliente" });
     }
@@ -351,8 +353,10 @@ app.put("/profissionais/:id/senha", async (req, res) => {
     if (!validarSenha(senha)) {
         return res.status(400).json({ error: "Senha inválida. A senha deve ter no mínimo 6 caracteres." });
     }
+    // gera o hash do CPF para buscar no banco de dados
+    const cpfHash = gerarHashCPF(cpf);
     // verifica se o cpf informado corresponde ao profissional que está tentando atualizar a senha
-    const profissional = banco.prepare("SELECT id FROM profissionais WHERE id = ? AND cpf = ?").get(id, cpf);
+    const profissional = banco.prepare("SELECT id FROM profissionais WHERE id = ? AND cpf = ?").get(id, cpfHash);
     if (!profissional) {
         return res.status(400).json({ error: "CPF informado não corresponde ao profissional" });
     }
